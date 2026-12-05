@@ -49,3 +49,5 @@ node --test tests/integration-service.test.mjs
 ### Next evidence to collect
 
 The [integration contract](../INTEGRATION_CONTRACT.md) proposes a useful first business workflow: pass permitted, versioned NAWA quotation evidence to SupplyPilot and record independent approval against the exact proposal. That cross-application workflow, shared identity in production and live operational metrics remain open. The portfolio evidence today is connection verification and independent application boundaries.
+
+The [property-enquiry pilot protocol](ZENITH_PROPERTY_ENQUIRY_PILOT.md) defines how to measure manual and assisted handling time, rework and cost. Workplace results are pending.
