@@ -36,6 +36,14 @@ Copy the [blank CSV](property-enquiry-case-log-template.csv) to approved private
 
 ## Calculate the results
 
+From the repository root, generate a draft aggregate in approved private storage.
+
+```bash
+python3 scripts/summarize_property_enquiry_pilot.py /approved/pilot-cases.csv > /approved/pilot-summary.json
+```
+
+The calculator validates the template and reports measurement counts alongside medians, rates and cost. It retains incomplete cases in enrolled counts. A blank cost is excluded from the mean, while a verified zero-cost case is included. The report contains aggregate counts and measurements. Review them with the workflow owner before publishing, including any small cohorts or provisional results.
+
 | Metric | Calculation |
 | --- | --- |
 | Time to approved draft | Report the median handling time in minutes per cohort with the number of approved cases with valid timings. |
