@@ -6,7 +6,7 @@ Zenith is a local Next.js portal for exploring and launching Nawa, FinAgent, Sup
 
 ## Run locally
 
-Use Node.js 22.12 or later and npm. In a terminal opened in this folder:
+Use Node.js 22.12 or later and npm; CI is configured for Node 22. In a terminal opened in this folder:
 
 ```powershell
 Copy-Item .env.example .env.local
@@ -22,13 +22,16 @@ Each connected project runs separately. Update `.env.local` with its actual loca
 
 ```powershell
 npm run check
-node --test tests/portal-oidc.test.mjs
 npm run build
+npm run test:http
+npm run test:signin
 ```
 
 ## Shared sign-in
 
 An optional Keycloak OpenID Connect integration is included as a local development experiment and is disabled by default. It requires separate confidential-client credentials, an explicitly authorized user subject, an HTTPS deployment for non-local use, and compatible application integration. IndustrialAI's source and data are not included in this repository. Shared logout, deployment security and a production identity review remain required before production use.
+
+See [capability and ownership baseline](docs/CAPABILITY_BASELINE.md) for verified behavior, simulations and outstanding identity and integration acceptance.
 
 ## Safety and scope
 

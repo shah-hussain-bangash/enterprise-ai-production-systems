@@ -13,7 +13,7 @@ try{
  let ready=false;for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}assert.ok(ready,logs.slice(-1500));
  assert.equal((await fetch(base+'/',{redirect:'manual'})).status,307);
  const publicPage=await fetch(base+'/sign-in');assert.equal(publicPage.status,200);const html=await publicPage.text();
- for(const word of ['One workspace.','Nawa','FinAgent','SupplyPilot','Planned','Email address'])assert.ok(html.includes(word),word);
+ for(const word of ['ENTERPRISE AI SYSTEMS','Nawa','FinAgent','SupplyPilot','PLANNED','Email address'])assert.ok(html.includes(word),word);
  assert.ok(!html.includes(auth.PORTAL_PASSWORD_HASH));assert.ok(!html.includes(auth.PORTAL_SESSION_SECRET));
  assert.equal((await fetch(base+'/workspace',{redirect:'manual'})).status,307);
  assert.equal((await fetch(base+'/api/connections')).status,401);
