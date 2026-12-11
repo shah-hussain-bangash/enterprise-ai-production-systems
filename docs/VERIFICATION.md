@@ -1,5 +1,20 @@
 # Delivery verification — 10 November 2026
 
+## Verification milestone — 11 December 2026
+
+Source: clean local checkout of main `13ce3aafe405577c7a840260d72384129f1d3084` plus the uncommitted changes in this milestone. Environment: Windows, Node 24.21.0, npm 11.19.0; synthetic loopback fixtures. Existing project services and configuration were not changed.
+
+- Clean `npm ci --no-audit --no-fund`: passed after network access was enabled and a workspace-local npm cache was used. An initial restricted-network install failed with `EACCES`.
+- `npm run check`: passed, including type checking and 27 discovered unit/contract tests; 0 failed and 0 skipped.
+- The same 27 test cases passed under Node 22.12.0 on Windows using an ephemeral Node package; the full build and HTTP smoke were run under Node 24, not Node 22.
+- `npm run build`: passed. Built-server checks start and clean up separate local processes and fixtures.
+- Initial `npm run test:http` failed because the expected connection list omitted IndustrialAI; the fixture now explicitly simulates that fourth service. Initial `npm run test:signin` failed on outdated sign-in text; its current text assertion was updated without removing the authentication, origin, session or logout checks. Both checks passed after correction.
+- `npm audit --omit=dev --audit-level=high`: passed with 0 known vulnerabilities as observed in this environment on this date; this is not a security certification.
+- GitHub Actions workflow and its secret-scanning action were added but have not run on GitHub; Node 22 and Linux CI outcomes remain unverified. No browser, real IdP or native-application acceptance was performed in this milestone.
+- Draft PR #1 is a synthetic-only pilot protocol; participant data, workplace outcomes and publication approval remain pending. The source repository's existing README edits and running services were left untouched.
+
+The older results below are historical and apply to their original delivery environment, not this milestone or an independently deployed production system.
+
 Runtime used: Linux, Node.js v24.22.1, npm 11.9.0. Commands ran against the portable source and a fresh installation of its own declared dependencies, not the hosted Sites runtime.
 
 | Check | Result |
