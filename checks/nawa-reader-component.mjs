@@ -7,6 +7,7 @@ import {randomBytes} from 'node:crypto';
 import {generateKeyPair,SignJWT} from 'jose';
 import {createNawaLoopbackReader} from '../lib/nawa-loopback-reader.mjs';
 import {createNawaStatusAdapter} from '../lib/nawa-status-adapter.mjs';
+import {createNawaLaunchContract} from '../lib/nawa-launch-contract.mjs';
 import {createVerifiedSessionVerifier} from '../lib/verified-session-contract.mjs';
 
 if(!process.env.NAWA_TEST_PYTHON||!process.env.NAWA_TEST_SOURCE)throw Error('Set NAWA_TEST_PYTHON and NAWA_TEST_SOURCE to the local Python executable and NAWA backend/src directory.');
@@ -29,9 +30,15 @@ try{
  const issuedAt=Math.floor(Date.now()/1000),token=await new SignJWT({sid:'synthetic-idp-session'}).setProtectedHeader({alg:'RS256'}).setIssuer(issuer).setAudience(audience).setSubject('synthetic-user').setIssuedAt(issuedAt).setExpirationTime(issuedAt+60).sign(privateKey);
  let active=true,permitted=true,enabled=true,sessionActive=true,expiresAt=(issuedAt+60)*1000;
  const verifySession=createVerifiedSessionVerifier({issuer,audience,keyResolver:publicKey,loadSession:async value=>value===handle?{active:sessionActive,loginVerified:true,idToken:token,subject:'synthetic-user',providerSessionId:'synthetic-idp-session',expiresAt}:null,isUserActive:async()=>enabled});
+ const readMembership=async()=>({active,issuer,subject:'synthetic-user',organization:'synthetic-org',applications:['nawa'],nativeSubject:operations.user.id,nativeOrganization:operations.user.tenant_id});
+ const launch=createNawaLaunchContract({verifySession,readMembership,launchUrl:base+'/'});
+ const launchRequest={session:handle,organization:'synthetic-org'};
+ assert.deepEqual(await launch(launchRequest),{state:'permitted',url:base+'/'});
+ assert.deepEqual(await launch({...launchRequest,organization:'other-org'}),{state:'denied'});
+ active=false;assert.deepEqual(await launch(launchRequest),{state:'denied'});active=true;
  const status=createNawaStatusAdapter({
   verifySession,
-  readMembership:async()=>({active,issuer,subject:'synthetic-user',organization:'synthetic-org',applications:['nawa'],nativeSubject:operations.user.id,nativeOrganization:operations.user.tenant_id}),
+  readMembership,
   authorizeCase:async({caseId})=>permitted&&caseId==='operations-case-1',
   readNativeAccess:async()=>({nativeSubject:operations.user.id,nativeOrganization:operations.user.tenant_id,credential:operations.cookie,expiresAt}),
   readCase:reader,
@@ -47,7 +54,7 @@ try{
  const logout=await fetch(base+'/auth/logout',{method:'POST',headers:{Cookie:'nawa_session='+operations.cookie,'X-CSRF-Token':operations.csrf}});assert.equal(logout.status,204);
  assert.deepEqual(await reader(request),{authorization:'denied'});
  assert.deepEqual(await status(statusRequest),{state:'denied'});
- console.log('PASS: signed synthetic identity and authorization with disposable NAWA HTTP status, minimal projection, denial and native logout revocation.');
+ console.log('PASS: synthetic permitted launch decision and signed identity with disposable NAWA HTTP status, minimal projection, denial and native logout revocation.');
 }finally{
  lines.close();child.stdin.end('stop\n');
  if(child.exitCode===null){const exited=once(child,'exit');const timer=setTimeout(()=>child.kill(),5000);await exited;clearTimeout(timer)}
