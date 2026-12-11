@@ -8,6 +8,14 @@ function fixture(overrides={}){
  return {run:createNawaStatusAdapter(deps),calls:()=>calls};
 }
 const input={session:'opaque',organization:'org',caseId:'case-1'};
+test('returns unavailable on a stalled provider and never starts a later case read',async()=>{
+ let resolveMembership;const delayed=new Promise(resolve=>{resolveMembership=resolve});
+ const f=fixture({timeoutMs:50,readMembership:()=>delayed});
+ assert.deepEqual(await f.run(input),{state:'unavailable',source:'NAWA'});
+ resolveMembership({active:true,issuer:'https://id.example.test',subject:'person',organization:'org',applications:['nawa'],nativeSubject:'native-person',nativeOrganization:'native-org'});
+ await new Promise(resolve=>setTimeout(resolve,10));assert.equal(f.calls(),0);
+ assert.throws(()=>fixture({timeoutMs:0}));
+});
 test('binds membership, case authorization and delegated access to the verified issuer',async()=>{
  const issuer='https://id.example.test';let membershipReads=0,decisions=0,delegations=0;
  const f=fixture({readMembership:async(subject,org,iss)=>{assert.equal(iss,issuer);membershipReads++;return {active:true,issuer:iss,subject,organization:org,applications:['nawa'],nativeSubject:'native-person',nativeOrganization:'native-org'}},authorizeCase:async decision=>{assert.equal(decision.issuer,issuer);decisions++;return true},readNativeAccess:async(subject,native,org,iss)=>{assert.equal(iss,issuer);delegations++;return {nativeSubject:native,nativeOrganization:org,expiresAt:now+10000,credential:'fixture'}}});
