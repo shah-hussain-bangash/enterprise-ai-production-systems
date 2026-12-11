@@ -61,7 +61,7 @@ The prototype also requires a trusted, explicit per-case decision before and aft
 
 `lib/nawa-loopback-reader.mjs` is an unwired local-only reader based on the inspected NAWA source: it checks `/auth/me` for the mapped native user and tenant before and after an authenticated `/api/v1/cases/{id}` read, then projects the response to status. It uses a user-delegated `nawa_session` cookie supplied by a trusted server-side provider, refuses non-loopback destinations and redirects, bounds response size and time, and does not return the case body or native session data. Its timestamp is the local receipt time, not proof of upstream data freshness. The checked local NAWA case endpoint scopes by tenant; independent per-case authorization beyond that observed behavior must not be assumed. The reader and caller are not wired to any route or real identity provider.
 
-`tests/nawa-loopback-reader.test.mjs` uses a NAWA-shaped disposable HTTP fixture, not a running NAWA service. At this stage no real user's native session has been connected to this reader and no browser journey has been verified.
+`tests/nawa-loopback-reader.test.mjs` uses a NAWA-shaped disposable HTTP fixture, not a running NAWA service. It tests denial if the native user or tenant changes after the case response, and rejection if the returned case ID does not match the request. At this stage no real user's native session has been connected to this reader and no browser journey has been verified.
 
 ### Disposable native HTTP rehearsal
 
