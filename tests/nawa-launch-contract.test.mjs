@@ -7,8 +7,8 @@ const member={active:true,issuer,subject:user.subject,organization:'org',applica
 const input={session:'opaque',organization:'org'};
 const fixture=changes=>createNawaLaunchContract({launchUrl:'http://127.0.0.1:5173/',clock:()=>now,verifySession:async()=>user,readMembership:async()=>member,...changes});
 test('launch reports unavailable when its identity provider does not respond',async()=>{
- const launch=fixture({timeoutMs:50,verifySession:()=>new Promise(()=>{})});
- assert.deepEqual(await launch(input),{state:'unavailable'});assert.throws(()=>fixture({timeoutMs:0}));
+ let cancelled=false;const launch=fixture({timeoutMs:50,verifySession:(session,{signal})=>new Promise(resolve=>signal.addEventListener('abort',()=>{cancelled=true;resolve(null)},{once:true}))});
+ assert.deepEqual(await launch(input),{state:'unavailable'});assert.equal(cancelled,true);assert.throws(()=>fixture({timeoutMs:0}));
 });
 test('launch returns only the configured local URL after identity and entitlement checks',async()=>{
  let checks=0;const launch=fixture({readMembership:async(subject,org,iss)=>{assert.equal(subject,user.subject);assert.equal(org,'org');assert.equal(iss,issuer);checks++;return member}});

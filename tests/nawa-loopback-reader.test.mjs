@@ -24,6 +24,9 @@ test('local NAWA-shaped reader validates native identity and projects only statu
  assert.deepEqual(await reader(input),{authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'draft',observedAt:1800000000000});
  for(const value of ['wrong-tenant','denied','revoked','user-changed','tenant-changed']){mode=value;meCalls=0;assert.deepEqual(await reader(input),{authorization:'denied'})}
  for(const value of ['redirect','oversized','timeout','wrong-case']){mode=value;meCalls=0;await assert.rejects(()=>reader(input))}
+ mode='timeout';const controller=new AbortController();controller.abort();await assert.rejects(()=>reader({...input,signal:controller.signal}));
+ const pending=new AbortController(),slowReader=createNawaLoopbackReader('http://127.0.0.1:'+server.address().port,{timeoutMs:1000});
+ const request=slowReader({...input,signal:pending.signal});setTimeout(()=>pending.abort(),20);await assert.rejects(()=>request);
 });
 
 test('reader rejects unsafe endpoint and credential formats',async()=>{
