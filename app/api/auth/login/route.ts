@@ -15,6 +15,7 @@ export async function POST(request:NextRequest){
  if(input.email.trim().toLowerCase()!==process.env.PORTAL_ADMIN_EMAIL?.toLowerCase()||!validPassword)return reply('Email or password is incorrect.',401);
  const response=NextResponse.json({ok:true,redirect:'/workspace'},{headers:{'Cache-Control':'no-store'}});
  const origin=new URL(process.env.PORTAL_PUBLIC_ORIGIN||request.url);
- response.cookies.set(SESSION_COOKIE,createSession(),{httpOnly:true,secure:origin.protocol==='https:',sameSite:'lax',path:'/',maxAge:SESSION_SECONDS});
+ try{response.cookies.set(SESSION_COOKIE,createSession(),{httpOnly:true,secure:origin.protocol==='https:',sameSite:'lax',path:'/',maxAge:SESSION_SECONDS});}
+ catch{return reply('Session service is unavailable. Please try again later.',503)}
  return response;
 }
