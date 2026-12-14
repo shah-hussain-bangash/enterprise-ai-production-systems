@@ -47,17 +47,21 @@ probes behind the existing localhost/gateway boundary.
 - Server-side authorization in workspace rendering and the connections endpoint,
   with an additional request boundary in proxy.ts. Secrets never enter props.
 - Same-origin checks on login and logout; no GET logout or arbitrary redirect.
-- POST logout clears this browser's session. Rotating PORTAL_SESSION_SECRET
-  invalidates every session. Logout does not provide per-token revocation before
+- By default, POST logout clears this browser's session. Rotating PORTAL_SESSION_SECRET
+  invalidates every session. Default-mode logout does not provide per-token revocation before
   expiry if a cookie has already been stolen.
 - Eight login attempts per 15 minutes in a single server process. This is a
   bounded owner-demo throttle, not a distributed, identity-provider-grade limit.
 
 This is an owner portfolio login, not a complete enterprise IAM platform. There
 is no self-registration, password recovery email, MFA, tenant membership,
-multi-user RBAC, session revocation registry or audit trail for authentication.
+multi-user RBAC, production session revocation service or audit trail for authentication.
 Native application authentication remains separate; portal login grants no
 access to their APIs, case data, procurement authority or documents.
+
+An experimental, opt-in local session store is described in `docs/NAWA_STATUS_CONTRACT.md`. It has only been exercised with synthetic local data, does not revoke IdP or native sessions, and is not a production or multi-host solution. Existing configurations remain in default stateless mode unless explicitly changed.
+
+Changing session modes requires rotating `PORTAL_SESSION_SECRET` and invalidating existing portal sessions. In particular, returning to stateless mode with the same secret can make an unexpired cookie issued before local mode valid again. Stateless logout itself does not revoke a copied cookie. Coordinate any key rotation with the operator; it signs out existing portal users and does not sign them out of native apps or the identity provider.
 
 ## AWS deployment work still required
 
