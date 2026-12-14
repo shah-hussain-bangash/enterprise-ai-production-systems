@@ -27,10 +27,18 @@ try{
   assert.equal(summary.state,'current');assert.equal(summary.status,status);
   assert.deepEqual(Object.keys(summary).sort(),['state','source','observedAt','status'].sort());
  }
+ // The injected clock tests age handling of NAWA's response timestamp only;
+ // it does not establish authoritative freshness of the underlying record.
+ const staleAdapter=createNawaStatusAdapter({clock:()=>now+120000,verifySession:async()=>({kind:'verified_user',issuer,subject:'fixture-user',expiresAt:now+300000}),readMembership:async()=>({active,issuer,subject:'fixture-user',organization:'fixture-org',applications:['nawa'],nativeSubject:analyst.user.id,nativeOrganization:analyst.user.tenant_id}),authorizeCase:async()=>true,readNativeAccess:async()=>({...request,expiresAt:now+300000}),readCase:reader});
+ const stale=await staleAdapter(statusRequest);assert.equal(stale.state,'stale');assert.deepEqual(Object.keys(stale).sort(),['state','source','observedAt'].sort());
  const revoked=await fetch(base+'/api/v1/cases/operations-case-1/assignments/'+analyst.user.id,{method:'DELETE',headers:{Cookie:'nawa_session='+admin.credential,'X-CSRF-Token':admin.csrf}});assert.equal(revoked.status,204);
  assert.deepEqual(await reader(request),{authorization:'denied'});assert.deepEqual(await adapter(statusRequest),{state:'denied'});
- console.log('PASS: disposable NAWA assignment-enforced status, same-tenant and cross-tenant denial, minimal projection and native assignment revocation; Zenith identity and policy are fixtures.');
+ const stopped=once(child,'exit');child.stdin.end('stop\n');let stopTimer;
+ try{await Promise.race([stopped,new Promise((_,reject)=>{stopTimer=setTimeout(()=>reject(Error('Disposable server shutdown timed out')),5000)})])}finally{clearTimeout(stopTimer)}
+ assert.equal(child.exitCode,0);
+ assert.deepEqual(await adapter(statusRequest),{state:'unavailable',source:'NAWA'});
+ console.log('PASS: disposable NAWA status, assignment denials and revocation, injected-clock stale response, and stopped-server unavailable response; Zenith identity and policy are fixtures.');
 }finally{
- lines.close();child.stdin.end('stop\n');if(child.exitCode===null){const exited=once(child,'exit');const timer=setTimeout(()=>child.kill(),5000);await exited;clearTimeout(timer)}
+ lines.close();if(!child.stdin.writableEnded)child.stdin.end('stop\n');if(child.exitCode===null){const exited=once(child,'exit');const timer=setTimeout(()=>child.kill(),5000);await exited;clearTimeout(timer)}
  if(child.exitCode!==0){console.error('Disposable server failed:',child.exitCode,errors.replace(/nawa_session=[^\s;]+/g,'[redacted]').slice(0,500));process.exitCode=1}
 }

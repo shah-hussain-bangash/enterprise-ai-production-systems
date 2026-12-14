@@ -56,3 +56,10 @@ test('requires an explicit case decision and stops when it is revoked',async()=>
 test('reports stale without returning its old status',async()=>{const f=fixture({readCase:async()=>({authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'draft',observedAt:now-60001})});assert.deepEqual(await f.run(input),{state:'stale',source:'NAWA',observedAt:new Date(now-60001).toISOString()})});
 test('sanitizes failures and rejects unknown and future observations',async()=>{for(const reader of [async()=>{throw Error('secret document')},async()=>({authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'draft',observedAt:now+1}),async()=>({authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'new-secret-status',observedAt:now})])assert.deepEqual(await fixture({readCase:reader}).run(input),{state:'unavailable',source:'NAWA'})});
 test('denies if membership is revoked or session expires during the native read',async()=>{let reads=0;const f=fixture({readMembership:async()=>({active:++reads<=2,issuer:'https://id.example.test',subject:'person',organization:'org',applications:['nawa'],nativeSubject:'native-person',nativeOrganization:'native-org'})});assert.deepEqual(await f.run(input),{state:'denied'});assert.equal(f.calls(),1);let time=now;const expired=fixture({clock:()=>time,readCase:async()=>{time=now+10001;return {authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'draft',observedAt:now}}});assert.deepEqual(await expired.run(input),{state:'denied'})});
+test('does not extend an earlier verified session lifetime during a status read',async()=>{
+ for(const shortCheck of [1,2]){
+  let time=now,checks=0;
+  const f=fixture({clock:()=>time,verifySession:async()=>({kind:'verified_user',issuer:'https://id.example.test',subject:'person',expiresAt:now+(++checks===shortCheck?1000:10000)}),readCase:async()=>{time=now+1001;return {authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status:'draft',observedAt:now}}});
+  assert.deepEqual(await f.run(input),{state:'denied'});
+ }
+});
