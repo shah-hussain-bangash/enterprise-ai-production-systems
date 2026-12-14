@@ -24,6 +24,12 @@ test('binds membership, case authorization and delegated access to the verified 
  let checks=0;const changed=fixture({verifySession:async()=>({kind:'verified_user',issuer:++checks===1?issuer:'https://other.example.test',subject:'person',expiresAt:now+10000})});assert.deepEqual(await changed.run(input),{state:'denied'});
 });
 test('returns only a minimal authorized fresh status',async()=>{const f=fixture(),r=await f.run(input);assert.deepEqual(r,{state:'current',source:'NAWA',observedAt:new Date(now-1000).toISOString(),status:'awaiting_review'});assert.equal(f.calls(),1)});
+test('returns native needs-information and failed statuses without exposing case contents',async()=>{
+ for(const status of ['needs_information','failed']){
+  const f=fixture({readCase:async()=>({authorization:'allowed',caseId:'case-1',nativeOrganization:'native-org',status,observedAt:now,document:'private'})});
+  assert.deepEqual(await f.run(input),{state:'current',source:'NAWA',observedAt:new Date(now).toISOString(),status});
+ }
+});
 test('rejects owner sessions, expired sessions and unsafe identifiers',async()=>{for(const user of [{kind:'owner',subject:'person',expiresAt:now+1000},{kind:'verified_user',issuer:'https://id.example.test',subject:'person',expiresAt:now}]){const f=fixture({verifySession:async()=>user});assert.deepEqual(await f.run(input),{state:'denied'});assert.equal(f.calls(),0)}assert.deepEqual(await fixture().run({...input,caseId:'../secret'}),{state:'denied'})});
 test('denies wrong organizations, absent entitlement and revoked membership before native access',async()=>{for(const changes of [{active:false},{organization:'wrong'},{applications:[]}]){const f=fixture({readMembership:async()=>({active:true,issuer:'https://id.example.test',subject:'person',organization:'org',applications:['nawa'],nativeSubject:'native-person',nativeOrganization:'native-org',...changes})});assert.deepEqual(await f.run(input),{state:'denied'});assert.equal(f.calls(),0)}});
 test('denies expired or mismatched delegated native identities',async()=>{for(const access of [{nativeSubject:'native-person',nativeOrganization:'native-org',expiresAt:now},{nativeSubject:'other',nativeOrganization:'native-org',expiresAt:now+1000}]){const f=fixture({readNativeAccess:async()=>access});assert.deepEqual(await f.run(input),{state:'denied'});assert.equal(f.calls(),0)}});

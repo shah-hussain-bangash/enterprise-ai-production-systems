@@ -22,6 +22,11 @@ try{
  const adapter=createNawaStatusAdapter({verifySession:async()=>({kind:'verified_user',issuer,subject:'fixture-user',expiresAt:now+60000}),readMembership:async()=>({active,issuer,subject:'fixture-user',organization:'fixture-org',applications:['nawa'],nativeSubject:analyst.user.id,nativeOrganization:analyst.user.tenant_id}),authorizeCase:async()=>true,readNativeAccess:async()=>({...request,expiresAt:now+60000}),readCase:reader});
  const statusRequest={session:'synthetic',organization:'fixture-org',caseId:request.caseId};
  assert.equal((await adapter(statusRequest)).state,'current');
+ for(const [caseId,status] of [['operations-case-4','needs_information'],['operations-case-5','failed']]){
+  const summary=await adapter({...statusRequest,caseId});
+  assert.equal(summary.state,'current');assert.equal(summary.status,status);
+  assert.deepEqual(Object.keys(summary).sort(),['state','source','observedAt','status'].sort());
+ }
  const revoked=await fetch(base+'/api/v1/cases/operations-case-1/assignments/'+analyst.user.id,{method:'DELETE',headers:{Cookie:'nawa_session='+admin.credential,'X-CSRF-Token':admin.csrf}});assert.equal(revoked.status,204);
  assert.deepEqual(await reader(request),{authorization:'denied'});assert.deepEqual(await adapter(statusRequest),{state:'denied'});
  console.log('PASS: disposable NAWA assignment-enforced status, same-tenant and cross-tenant denial, minimal projection and native assignment revocation; Zenith identity and policy are fixtures.');
